@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StockPulse – Analytics Dashboard</title>
+    <meta name="description"
+        content="Real-time stock analytics dashboard with company info, live market data, historical charts, and AI-powered analytical insights." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        /* ═══════════════════════════════════════════
+       CSS RESET & TOKENS
+    ═══════════════════════════════════════════ */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #090e1a;
+            --surface: #0f1629;
+            --card: #131d35;
+            --card-hover: #172040;
+            --border: rgba(99, 130, 255, 0.15);
+            --accent: #4f8fff;
+            --accent2: #7b5fff;
+            --green: #00e896;
+            --red: #ff4d72;
+            --yellow: #ffd166;
+            --text: #e8eaf6;
+            --text-muted: #7b8ab8;
+            --radius: 14px;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--surface);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        /* ═══════════════════════════════════════════
+       HEADER
+    ═══════════════════════════════════════════ */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(9, 14, 26, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            white-space: nowrap;
+        }
+
+        .logo span {
+            -webkit-text-fill-color: var(--green);
+        }
+
+        .search-wrap {
+            flex: 1;
+            max-width: 520px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-wrap input {
+            flex: 1;
+            padding: 10px 18px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            outline: none;
+        }
+
+        .search-wrap input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-wrap input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79, 143, 255, 0.18);
+        }
+
+        .btn-primary {
+            padding: 10px 22px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border: none;
+            border-radius: 50px;
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.88;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .header-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--green);
+            padding: 5px 12px;
+            border-radius: 50px;
+            background: rgba(0, 232, 150, 0.1);
+            border: 1px solid rgba(0, 232, 150, 0.3);
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--green);
+            border-radius: 50%;
+            animation: pulse 1.6s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(0.7);
+            }
+        }
+
+        /* ═══════════════════════════════════════════
+       LAYOUT
+    ═══════════════════════════════════════════ */
+        .app-body {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 0;
+            height: calc(100vh - 64px);
+        }
+
+        .main-content {
+            padding: 28px 32px;
+            overflow-y: auto;
+        }
+
+        /* ═══════════════════════════════════════════
+       WELCOME / EMPTY STATE
+    ═══════════════════════════════════════════ */
+        .welcome {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 80px 24px;
+            gap: 20px;
+        }
+
+        .welcome-icon {
+            font-size: 5rem;
+            filter: drop-shadow(0 0 24px rgba(79, 143, 255, 0.5));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-12px);
+            }
+        }
+
+        .welcome h2 {
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        .welcome p {
+            color: var(--text-muted);
+            max-width: 420px;
+            line-height: 1.7;
+        }
+
+        .sample-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .chip {
+            padding: 7px 16px;
+            border-radius: 50px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .chip:hover {
+            background: var(--card-hover);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ═══════════════════════════════════════════
+       LOADING OVERLAY
+    ═══════════════════════════════════════════ */
+        .loading-overlay {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 64px;
+            gap: 18px;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 52px;
+            height: 52px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.85s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-overlay p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* ═══════════════════════════════════════════
+       CARD BASE
+    ═══════════════════════════════════════════ */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            transition: border-color 0.3s;
+        }
+
+        .card:hover {
+            border-color: rgba(99, 130, 255, 0.35);
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title .icon {
+            font-size: 1.1rem;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: var(--radius) var(--radius) 0 0;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            font-family: inherit;
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab:hover:not(.active) {
+            color: var(--text);
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* ═══════════════════════════════════════════
+       COMPANY INFO
+    ═══════════════════════════════════════════ */
+        .company-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .company-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .company-title h2 {
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .company-title .subtitle {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 4px;
+        }
+
+        .badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .badge-accent {
+            background: rgba(79, 143, 255, 0.15);
+            color: var(--accent);
+            border: 1px solid rgba(79, 143, 255, 0.3);
+        }
+
+        .badge-purple {
+            background: rgba(123, 95, 255, 0.15);
+            color: var(--accent2);
+            border: 1px solid rgba(123, 95, 255, 0.3);
+        }
+
+        .badge-green {
+            background: rgba(0, 232, 150, 0.12);
+            color: var(--green);
+            border: 1px solid rgba(0, 232, 150, 0.3);
+        }
+
+        .summary-text {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            line-height: 1.8;
+            max-height: 130px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding-right: 6px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            background: var(--surface);
+            border-radius: 10px;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+        }
+
+        .info-item label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .info-item span {
+            font-size: 0.93rem;
+            font-weight: 600;
+        }
+
+        .officers-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.87rem;
+        }
+
+        .officers-table th {
+            text-align: left;
+            padding: 10px 14px;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .officers-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid rgba(99, 130, 255, 0.07);
+        }
+
+        .officers-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .officers-table tr:hover td {
+            background: var(--card-hover);
+        }
+
+        /* ═══════════════════════════════════════════
+       STOCK DATA
+    ═══════════════════════════════════════════ */
+        .price-hero {
+            display: flex;
+            align-items: flex-end;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .price-hero .price {
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1;
+            background: linear-gradient(135deg, #fff, #c8d6ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .price-hero .change-block {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding-bottom: 6px;
+        }
+
+        .change-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .change-pct {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .up {
+            color: var(--green);
+        }
+
+        .down {
+            color: var(--red);
+        }
+
+        .neutral {
+            color: var(--text-muted);
+        }
+
+        .market-state-badge {
+            margin-left: auto;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .state-open {
+            background: rgba(0, 232, 150, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(0, 232, 150, 0.4);
+        }
+
+        .state-closed {
+            background: rgba(255, 77, 114, 0.12);
+            color: var(--red);
+            border: 1px solid rgba(255, 77, 114, 0.3);
+        }
+
+        .state-pre {
+            background: rgba(255, 209, 102, 0.13);
+            color: var(--yellow);
+            border: 1px solid rgba(255, 209, 102, 0.35);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 14px;
+        }
+
+        .metric-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            transition: border-color 0.3s, transform 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 60%, rgba(79, 143, 255, 0.06));
+        }
+
+        .metric-card:hover {
+            border-color: rgba(79, 143, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .metric-card label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .metric-card span {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        /* ═══════════════════════════════════════════
+       HISTORICAL CHART
+    ═══════════════════════════════════════════ */
+        .date-range-form {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-group label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .field-group input,
+        .field-group select {
+            padding: 9px 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.25s;
+        }
+
+        .field-group input:focus,
+        .field-group select:focus {
+            border-color: var(--accent);
+        }
+
+        .field-group select option {
+            background: var(--surface);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 340px;
+        }
+
+        .history-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .h-stat {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .h-stat label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .h-stat span {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        /* ═══════════════════════════════════════════
+       INSIGHTS
+    ═══════════════════════════════════════════ */
+        .insights-hero {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .rec-banner {
+            flex: 1;
+            min-width: 200px;
+            border-radius: 14px;
+            padding: 22px 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+            font-size: 1.8rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .rec-banner::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), transparent);
+        }
+
+        .rec-banner .rec-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .rec-banner.Strong\ Buy,
+        .rec-banner.Buy {
+            background: linear-gradient(135deg, rgba(0, 232, 150, 0.18), rgba(0, 200, 120, 0.08));
+            border: 1px solid rgba(0, 232, 150, 0.35);
+            color: var(--green);
+        }
+
+        .rec-banner.Strong\ Sell,
+        .rec-banner.Sell {
+            background: linear-gradient(135deg, rgba(255, 77, 114, 0.15), rgba(200, 0, 80, 0.08));
+            border: 1px solid rgba(255, 77, 114, 0.35);
+            color: var(--red);
+        }
+
+        .rec-banner.Hold {
+            background: linear-gradient(135deg, rgba(255, 209, 102, 0.14), rgba(255, 160, 0, 0.08));
+            border: 1px solid rgba(255, 209, 102, 0.35);
+            color: var(--yellow);
+        }
+
+        .rec-banner.default {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .rsi-block {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .rsi-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .rsi-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        .rsi-status {
+            font-size: 0.78rem;
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+
+        .rsi-overbought {
+            background: rgba(255, 77, 114, 0.15);
+            color: var(--red);
+        }
+
+        .rsi-oversold {
+            background: rgba(0, 232, 150, 0.12);
+            color: var(--green);
+        }
+
+        .rsi-neutral {
+            background: rgba(255, 209, 102, 0.13);
+            color: var(--yellow);
+        }
+
+        .rsi-bar-track {
+            height: 10px;
+            background: var(--surface);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .rsi-bar-track::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 30%;
+            width: 40%;
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .rsi-bar-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.8s ease;
+        }
+
+        .rsi-tick-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .insight-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+        }
+
+        .insight-card label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .insight-card .val {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .insight-card .sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .trend-up {
+            color: var(--green);
+        }
+
+        .trend-down {
+            color: var(--red);
+        }
+
+        .insights-chart-wrap {
+            position: relative;
+            height: 220px;
+            margin-bottom: 16px;
+        }
+
+        .vol-bar {
+            height: 8px;
+            background: var(--surface);
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .vol-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, var(--accent2), var(--accent));
+            transition: width 0.8s;
+        }
+
+        /* ═══════════════════════════════════════════
+       SIDEBAR
+    ═══════════════════════════════════════════ */
+        .sidebar {
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 18px 20px 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h3 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .refresh-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 5px 11px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Ticker tape */
+        .ticker-tape {
+            background: rgba(79, 143, 255, 0.07);
+            border-bottom: 1px solid var(--border);
+            padding: 8px 0;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .ticker-inner {
+            display: flex;
+            gap: 28px;
+            white-space: nowrap;
+            animation: tickerScroll 28s linear infinite;
+        }
+
+        .ticker-inner:hover {
+            animation-play-state: paused;
+        }
+
+        .ticker-item {
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ticker-sym {
+            color: var(--text-muted);
+            margin-right: 2px;
+        }
+
+        @keyframes tickerScroll {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        .sidebar-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .market-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: border-color 0.25s, background 0.25s;
+            cursor: default;
+        }
+
+        .market-card:hover {
+            background: var(--card-hover);
+            border-color: rgba(99, 130, 255, 0.3);
+        }
+
+        .market-card .m-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .market-card .m-sym {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .market-card .m-right {
+            text-align: right;
+        }
+
+        .market-card .m-price {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .market-card .m-change {
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .sidebar-last-updated {
+            padding: 10px 16px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-align: center;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        /* ═══════════════════════════════════════════
+       ERROR TOAST
+    ═══════════════════════════════════════════ */
+        .toast {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            background: var(--red);
+            color: #fff;
+            padding: 14px 22px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(255, 77, 114, 0.35);
+            transform: translateY(80px);
+            opacity: 0;
+            transition: transform 0.35s, opacity 0.35s;
+            z-index: 999;
+            max-width: 340px;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* ═══════════════════════════════════════════
+       RESPONSIVE
+    ═══════════════════════════════════════════ */
+        @media (max-width: 900px) {
+            .app-body {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            header {
+                padding: 0 16px;
+            }
+
+            .main-content {
+                padding: 20px 16px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .price-hero {
+                flex-wrap: wrap;
+            }
+
+            .tabs {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── HEADER ── -->
+    <header>
+        <div class="logo">Stock<span>Pulse</span></div>
+        <div class="search-wrap">
+            <input type="text" id="symbolInput" placeholder="Enter symbol (e.g. AAPL, TSLA, RELIANCE.NS)"
+                autocomplete="off" />
+            <button class="btn-primary" onclick="loadAll()">Search</button>
+        </div>
+        <div class="header-right">
+            <div class="live-badge">
+                <div class="live-dot"></div>LIVE
+            </div>
+        </div>
+    </header>
+
+    <!-- ── APP BODY ── -->
+    <div class="app-body">
+
+        <!-- ── MAIN CONTENT ── -->
+        <main class="main-content">
+
+            <!-- Welcome screen -->
+            <div class="welcome" id="welcomeScreen">
+                <div class="welcome-icon">📈</div>
+                <h2>Welcome to StockPulse</h2>
+                <p>Enter any stock symbol above to get real-time market data, company insights, historical charts, and
+                    AI-powered analytics — all in one place.</p>
+                <div class="sample-chips">
+                    <div class="chip" onclick="quickSearch('AAPL')">🍎 Apple</div>
+                    <div class="chip" onclick="quickSearch('TSLA')">⚡ Tesla</div>
+                    <div class="chip" onclick="quickSearch('MSFT')">💻 Microsoft</div>
+                    <div class="chip" onclick="quickSearch('GOOGL')">🔍 Google</div>
+                    <div class="chip" onclick="quickSearch('RELIANCE.NS')">🏭 Reliance</div>
+                    <div class="chip" onclick="quickSearch('TCS.NS')">💼 TCS</div>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <p id="loadingMsg">Fetching market data…</p>
+            </div>
+
+            <!-- Dashboard content (hidden until search) -->
+            <div id="dashContent" style="display:none;">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('company')">🏢 Company</button>
+                    <button class="tab" onclick="switchTab('stock')">💹 Live Stock</button>
+                    <button class="tab" onclick="switchTab('history')">📊 History</button>
+                    <button class="tab" onclick="switchTab('insights')">🧠 Insights</button>
+                </div>
+
+                <!-- COMPANY TAB -->
+                <div class="tab-panel active" id="tab-company">
+                    <div class="card">
+                        <div class="company-header">
+                            <div class="company-avatar" id="compAvatar">--</div>
+                            <div class="company-title">
+                                <h2 id="compName">--</h2>
+                                <div class="subtitle" id="compSym">--</div>
+                            </div>
+                        </div>
+                        <div class="badges" id="compBadges"></div>
+                        <p class="summary-text" id="compSummary">--</p>
+                        <div class="info-grid" id="compInfoGrid"></div>
+                        <div class="section-title"><span class="icon">👔</span>Key Officers</div>
+                        <div style="overflow-x:auto;">
+                            <table class="officers-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Title</th>
+                                        <th>Age</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="officersBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STOCK TAB -->
+                <div class="tab-panel" id="tab-stock">
+                    <div class="card">
+                        <div class="price-hero">
+                            <div>
+                                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px;"
+                                    id="stockSymLabel">--</div>
+                                <div class="price" id="stockPrice">--</div>
+                            </div>
+                            <div class="change-block">
+                                <div class="change-value" id="stockChange">--</div>
+                                <div class="change-pct" id="stockPct">--</div>
+                            </div>
+                            <div class="market-state-badge" id="marketStateBadge">--</div>
+                        </div>
+                        <div class="metrics-grid" id="metricsGrid"></div>
+                    </div>
+                </div>
+
+                <!-- HISTORY TAB -->
+                <div class="tab-panel" id="tab-history">
+                    <div class="card">
+                        <div class="date-range-form">
+                            <div class="field-group">
+                                <label>Start Date</label>
+                                <input type="date" id="startDate" />
+                            </div>
+                            <div class="field-group">
+                                <label>End Date</label>
+                                <input type="date" id="endDate" />
+                            </div>
+                            <div class="field-group">
+                                <label>Interval</label>
+                                <select id="intervalSel">
+                                    <option value="1d">Daily</option>
+                                    <option value="1wk">Weekly</option>
+                                    <option value="1mo">Monthly</option>
+                                </select>
+                            </div>
+                            <button class="btn-primary" onclick="loadHistory()">Load Chart</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="historyChart"></canvas>
+                        </div>
+                        <div class="history-stats" id="historyStats"></div>
+                    </div>
+                </div>
+
+                <!-- INSIGHTS TAB -->
+                <div class="tab-panel" id="tab-insights">
+                    <div class="card">
+                        <div class="insights-hero">
+                            <div class="rec-banner default" id="recBanner">
+                                <div class="rec-label">Recommendation</div>
+                                <div id="recText">N/A</div>
+                            </div>
+                            <div class="rsi-block card"
+                                style="background:var(--surface);border:1px solid var(--border);padding:20px;flex:1;min-width:220px;">
+                                <div class="section-title" style="margin-bottom:12px;"><span class="icon">⚡</span>RSI
+                                    (14)</div>
+                                <div class="rsi-label-row">
+                                    <div class="rsi-value" id="rsiValue">--</div>
+                                    <div class="rsi-status" id="rsiStatus"></div>
+                                </div>
+                                <div class="rsi-bar-track">
+                                    <div class="rsi-bar-fill" id="rsiFill"></div>
+                                </div>
+                                <div class="rsi-tick-labels">
+                                    <span>0</span><span>30</span><span>50</span><span>70</span><span>100</span></div>
+                            </div>
+                        </div>
+
+                        <div class="insights-grid" id="insightsGrid"></div>
+
+                        <div class="section-title"><span class="icon">📈</span>90-Day Price History</div>
+                        <div class="insights-chart-wrap">
+                            <canvas id="insightsMiniChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /dashContent -->
+        </main>
+
+        <!-- ── SIDEBAR ── -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3>🌐 Market Updates</h3>
+                <button class="refresh-btn" onclick="loadMarketUpdates()">↻ Refresh</button>
+            </div>
+
+            <!-- Ticker tape -->
+            <div class="ticker-tape">
+                <div class="ticker-inner" id="tickerInner">
+                    <span class="ticker-item"><span class="ticker-sym">Loading…</span></span>
+                </div>
+            </div>
+
+            <div class="sidebar-scroll" id="sidebarScroll">
+                <div style="text-align:center;color:var(--text-muted);padding:40px 0;font-size:0.88rem;">Loading market
+                    data…</div>
+            </div>
+            <div class="sidebar-last-updated" id="sidebarLastUpdated">—</div>
+        </aside>
+
+    </div>
+
+    <!-- Error toast -->
+    <div class="toast" id="errorToast"></div>
+
+    <script>
+        /* ═══════════════════════════════════════════
+           STATE
+        ═══════════════════════════════════════════ */
+        let currentSymbol = '';
+        let historyChartInst = null;
+        let insightsMiniChartInst = null;
+
+        /* ═══════════════════════════════════════════
+           UTILITIES
+        ═══════════════════════════════════════════ */
+        function fmt(n, dec = 2) {
+            if (n == null || isNaN(n)) return '—';
+            return Number(n).toLocaleString('en-US', { maximumFractionDigits: dec, minimumFractionDigits: dec });
+        }
+        function fmtBig(n) {
+            if (n == null || isNaN(n)) return '—';
+            if (n >= 1e12) return '$' + (n / 1e12).toFixed(2) + 'T';
+            if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+            if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+            return '$' + Number(n).toLocaleString();
+        }
+        function fmtVol(n) {
+            if (n == null || isNaN(n)) return '—';
+            if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+            if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+            if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+            return n;
+        }
+        function signClass(v) { return v > 0 ? 'up' : v < 0 ? 'down' : 'neutral'; }
+        function signStr(v) { return v >= 0 ? '+' : ''; }
+
+        function showToast(msg) {
+            const t = document.getElementById('errorToast');
+            t.textContent = '⚠ ' + msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 4000);
+        }
+
+        function setLoading(show, msg = 'Fetching market data…') {
+            document.getElementById('loadingOverlay').classList.toggle('active', show);
+            document.getElementById('loadingMsg').textContent = msg;
+        }
+
+        function switchTab(name) {
+            document.querySelectorAll('.tab').forEach((t, i) => t.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            const tabs = ['company', 'stock', 'history', 'insights'];
+            const idx = tabs.indexOf(name);
+            if (idx >= 0) {
+                document.querySelectorAll('.tab')[idx].classList.add('active');
+                document.getElementById('tab-' + name).classList.add('active');
+            }
+        }
+
+        /* ═══════════════════════════════════════════
+           LOAD ALL
+        ═══════════════════════════════════════════ */
+        async function loadAll() {
+            const sym = document.getElementById('symbolInput').value.trim().toUpperCase();
+            if (!sym) { showToast('Please enter a valid symbol.'); return; }
+            currentSymbol = sym;
+
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('dashContent').style.display = 'none';
+            setLoading(true, `Fetching data for ${sym}…`);
+
+            try {
+                const [compRes, stockRes] = await Promise.all([
+                    fetch(`/api/company/${sym}`).then(r => r.json()),
+                    fetch(`/api/stock/${sym}`).then(r => r.json()),
+                ]);
+
+                if (!compRes.success) throw new Error(compRes.error);
+                if (!stockRes.success) throw new Error(stockRes.error);
+
+                renderCompany(compRes.data);
+                renderStock(stockRes.data);
+
+                // Insights in background
+                loadInsights(sym);
+
+                // Default history: last 6 months
+                const today = new Date();
+                const sixMonths = new Date(); sixMonths.setMonth(today.getMonth() - 6);
+                document.getElementById('endDate').value = today.toISOString().slice(0, 10);
+                document.getElementById('startDate').value = sixMonths.toISOString().slice(0, 10);
+                loadHistory();
+
+                setLoading(false);
+                document.getElementById('dashContent').style.display = 'block';
+                switchTab('company');
+            } catch (e) {
+                setLoading(false);
+                document.getElementById('welcomeScreen').style.display = '';
+                showToast(e.message || 'Failed to load data. Check the symbol.');
+            }
+        }
+
+        function quickSearch(sym) {
+            document.getElementById('symbolInput').value = sym;
+            loadAll();
+        }
+
+        /* ═══════════════════════════════════════════
+           COMPANY
+        ═══════════════════════════════════════════ */
+        function renderCompany(d) {
+            const initials = (d.longName || d.symbol || '??').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+            document.getElementById('compAvatar').textContent = initials;
+            document.getElementById('compName').textContent = d.longName || d.shortName || d.symbol;
+            document.getElementById('compSym').textContent = `${d.symbol} · ${d.exchange}`;
+            document.getElementById('compSummary').textContent = d.businessSummary || 'No summary available.';
+
+            const badges = document.getElementById('compBadges');
+            badges.innerHTML = '';
+            if (d.sector) badges.innerHTML += `<span class="badge badge-accent">${d.sector}</span>`;
+            if (d.industry) badges.innerHTML += `<span class="badge badge-purple">${d.industry}</span>`;
+            if (d.country) badges.innerHTML += `<span class="badge badge-green">${d.country}</span>`;
+            if (d.currency) badges.innerHTML += `<span class="badge badge-accent">${d.currency}</span>`;
+
+            const infoItems = [
+                ['Market Cap', fmtBig(d.marketCap)],
+                ['Employees', d.fullTimeEmployees ? Number(d.fullTimeEmployees).toLocaleString() : '—'],
+                ['Country', d.country || '—'],
+                ['City', d.city || '—'],
+                ['Exchange', d.exchange || '—'],
+                ['Website', d.website ? `<a href="${d.website}" target="_blank" style="color:var(--accent)">${d.website.replace('https://', '')}</a>` : '—'],
+            ];
+            document.getElementById('compInfoGrid').innerHTML = infoItems.map(([l, v]) =>
+                `<div class="info-item"><label>${l}</label><span>${v}</span></div>`
+            ).join('');
+
+            const tbody = document.getElementById('officersBody');
+            tbody.innerHTML = (d.officers || []).slice(0, 8).map(o =>
+                `<tr><td><strong>${o.name}</strong></td><td style="color:var(--text-muted)">${o.title}</td><td>${o.age !== 'N/A' ? o.age : '—'}</td></tr>`
+            ).join('') || '<tr><td colspan="3" style="color:var(--text-muted)">No officer data available</td></tr>';
+        }
+
+        /* ═══════════════════════════════════════════
+           STOCK
+        ═══════════════════════════════════════════ */
+        function renderStock(d) {
+            document.getElementById('stockSymLabel').textContent = d.symbol + ' · ' + (d.currency || '');
+            document.getElementById('stockPrice').textContent = d.currentPrice != null ? fmt(d.currentPrice, 2) : '—';
+
+            const chg = d.priceChange;
+            const pct = d.percentChange;
+            const cls = signClass(chg);
+            document.getElementById('stockChange').textContent = chg != null ? signStr(chg) + fmt(chg) : '—';
+            document.getElementById('stockChange').className = 'change-value ' + cls;
+            document.getElementById('stockPct').textContent = pct != null ? signStr(pct) + fmt(pct) + '%' : '—';
+            document.getElementById('stockPct').className = 'change-pct ' + cls;
+
+            const ms = (d.marketState || '').toLowerCase();
+            const stBadge = document.getElementById('marketStateBadge');
+            stBadge.textContent = d.marketState || '—';
+            stBadge.className = 'market-state-badge ' + (ms === 'regular' ? 'state-open' : ms.includes('pre') ? 'state-pre' : 'state-closed');
+
+            const metrics = [
+                ['Open', fmt(d.open)],
+                ['Prev Close', fmt(d.previousClose)],
+                ['Day High', fmt(d.dayHigh)],
+                ['Day Low', fmt(d.dayLow)],
+                ['Volume', fmtVol(d.volume)],
+                ['Avg Volume', fmtVol(d.avgVolume)],
+                ['52W High', fmt(d.fiftyTwoWeekHigh)],
+                ['52W Low', fmt(d.fiftyTwoWeekLow)],
+                ['50D MA', fmt(d.fiftyDayAverage)],
+                ['200D MA', fmt(d.twoHundredDayAverage)],
+                ['P/E Ratio', fmt(d.peRatio)],
+                ['EPS', fmt(d.eps)],
+                ['Beta', fmt(d.beta, 3)],
+                ['Div Yield', d.dividendYield != null ? fmt(d.dividendYield * 100) + '%' : '—'],
+                ['Market Cap', fmtBig(d.marketCap)],
+            ];
+            document.getElementById('metricsGrid').innerHTML = metrics.map(([l, v]) =>
+                `<div class="metric-card"><label>${l}</label><span>${v}</span></div>`
+            ).join('');
+        }
+
+        /* ═══════════════════════════════════════════
+           HISTORY
+        ═══════════════════════════════════════════ */
+        async function loadHistory() {
+            if (!currentSymbol) return;
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+            const interval = document.getElementById('intervalSel').value;
+
+            if (!start || !end) { showToast('Please select valid start and end dates.'); return; }
+
+            try {
+                const res = await fetch(`/api/history/${currentSymbol}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ start, end, interval }),
+                }).then(r => r.json());
+
+                if (!res.success) throw new Error(res.error);
+
+                const labels = res.data.map(r => r.date);
+                const closes = res.data.map(r => r.close);
+                const highs = res.data.map(r => r.high);
+                const lows = res.data.map(r => r.low);
+
+                if (historyChartInst) { historyChartInst.destroy(); historyChartInst = null; }
+                const ctx = document.getElementById('historyChart').getContext('2d');
+                historyChartInst = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Close', data: closes,
+                                borderColor: '#4f8fff', backgroundColor: 'rgba(79,143,255,0.08)',
+                                borderWidth: 2, pointRadius: 0, tension: 0.3, fill: true,
+                            },
+                            {
+                                label: 'High', data: highs,
+                                borderColor: 'rgba(0,232,150,0.5)', borderWidth: 1,
+                                pointRadius: 0, tension: 0.3, fill: false, borderDash: [4, 3],
+                            },
+                            {
+                                label: 'Low', data: lows,
+                                borderColor: 'rgba(255,77,114,0.5)', borderWidth: 1,
+                                pointRadius: 0, tension: 0.3, fill: false, borderDash: [4, 3],
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { labels: { color: '#7b8ab8', font: { size: 11 } } },
+                            tooltip: { backgroundColor: '#131d35', titleColor: '#e8eaf6', bodyColor: '#7b8ab8', borderColor: '#4f8fff', borderWidth: 1 },
+                        },
+                        scales: {
+                            x: { grid: { color: 'rgba(99,130,255,0.07)' }, ticks: { color: '#7b8ab8', maxTicksLimit: 10, font: { size: 10 } } },
+                            y: { grid: { color: 'rgba(99,130,255,0.07)' }, ticks: { color: '#7b8ab8', font: { size: 10 } } },
+                        },
+                    },
+                });
+
+                // Stats
+                const allClose = closes.filter(v => v != null);
+                const chgPct = allClose.length >= 2 ? ((allClose[allClose.length - 1] / allClose[0] - 1) * 100) : null;
+                const stats = [
+                    ['Records', res.count],
+                    ['Start Date', res.start],
+                    ['End Date', res.end],
+                    ['Interval', interval],
+                    ['Range High', fmt(Math.max(...highs.filter(v => v != null)))],
+                    ['Range Low', fmt(Math.min(...lows.filter(v => v != null)))],
+                    ['Period Return', chgPct != null ? `<span class="${signClass(chgPct)}">${signStr(chgPct)}${fmt(chgPct)}%</span>` : '—'],
+                ];
+                document.getElementById('historyStats').innerHTML = stats.map(([l, v]) =>
+                    `<div class="h-stat"><label>${l}</label><span>${v}</span></div>`
+                ).join('');
+            } catch (e) {
+                showToast(e.message || 'Failed to load historical data.');
+            }
+        }
+
+        /* ═══════════════════════════════════════════
+           INSIGHTS
+        ═══════════════════════════════════════════ */
+        async function loadInsights(sym) {
+            try {
+                const res = await fetch(`/api/insights/${sym}`).then(r => r.json());
+                if (!res.success) return;
+                const d = res.data;
+
+                // Recommendation banner
+                const banner = document.getElementById('recBanner');
+                banner.className = 'rec-banner ' + (d.recommendation || 'default');
+                document.getElementById('recText').textContent = d.recommendation || '—';
+
+                // RSI
+                const rsi = d.rsi14;
+                document.getElementById('rsiValue').textContent = rsi != null ? fmt(rsi, 1) : '—';
+                const rsiFill = document.getElementById('rsiFill');
+                const rsiPct = rsi != null ? Math.min(100, Math.max(0, rsi)) : 0;
+                rsiFill.style.width = rsiPct + '%';
+
+                let rsiColor = '#ffd166'; let rsiLabel = 'Neutral'; let rsiCls = 'rsi-neutral';
+                if (rsi < 30) { rsiColor = '#00e896'; rsiLabel = 'Oversold'; rsiCls = 'rsi-oversold'; }
+                else if (rsi > 70) { rsiColor = '#ff4d72'; rsiLabel = 'Overbought'; rsiCls = 'rsi-overbought'; }
+                rsiFill.style.background = rsiColor;
+                const rsiSt = document.getElementById('rsiStatus');
+                rsiSt.textContent = rsiLabel;
+                rsiSt.className = 'rsi-status ' + rsiCls;
+
+                // Insights grid
+                const trendCls = d.trend === 'Uptrend' ? 'trend-up' : 'trend-down';
+                const trendIcon = d.trend === 'Uptrend' ? '↑' : '↓';
+                const insightItems = [
+                    ['Last Price', fmt(d.lastPrice), d.currency || ''],
+                    ['50-Day MA', fmt(d.ma50), d.ma50 && d.lastPrice > d.ma50 ? '▲ Above' : '▼ Below'],
+                    ['200-Day MA', fmt(d.ma200), d.ma200 && d.lastPrice > d.ma200 ? '▲ Above' : '▼ Below'],
+                    ['Trend', `<span class="${trendCls}">${trendIcon} ${d.trend}</span>`, ''],
+                    ['Volatility', fmt(d.volatility) + '%', 'Annualised'],
+                    ['1M Return', d.oneMonthReturn != null ? `<span class="${signClass(d.oneMonthReturn)}">${signStr(d.oneMonthReturn)}${fmt(d.oneMonthReturn)}%</span>` : '—', ''],
+                    ['Support', fmt(d.support), '52W Low'],
+                    ['Resistance', fmt(d.resistance), '52W High'],
+                    ['Avg Vol (30D)', fmtVol(d.avgVolume30d), ''],
+                    ['Analysis Date', d.analysisDate, ''],
+                ];
+                document.getElementById('insightsGrid').innerHTML = insightItems.map(([l, v, s]) =>
+                    `<div class="insight-card"><label>${l}</label><div class="val">${v}</div>${s ? `<div class="sub">${s}</div>` : ''}</div>`
+                ).join('');
+
+                // Mini price chart
+                const history = d.priceHistory || [];
+                const hlabels = history.map(r => r.date);
+                const hcloses = history.map(r => r.close);
+                if (insightsMiniChartInst) { insightsMiniChartInst.destroy(); insightsMiniChartInst = null; }
+                const ctx2 = document.getElementById('insightsMiniChart').getContext('2d');
+                insightsMiniChartInst = new Chart(ctx2, {
+                    type: 'line',
+                    data: {
+                        labels: hlabels,
+                        datasets: [{
+                            label: 'Close', data: hcloses,
+                            borderColor: rsiColor, backgroundColor: rsiColor + '18',
+                            borderWidth: 2, pointRadius: 0, tension: 0.35, fill: true,
+                        }],
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#131d35', titleColor: '#e8eaf6', bodyColor: '#7b8ab8', borderColor: rsiColor, borderWidth: 1 } },
+                        scales: {
+                            x: { grid: { color: 'rgba(99,130,255,0.07)' }, ticks: { color: '#7b8ab8', maxTicksLimit: 6, font: { size: 10 } } },
+                            y: { grid: { color: 'rgba(99,130,255,0.07)' }, ticks: { color: '#7b8ab8', font: { size: 10 } } },
+                        },
+                    },
+                });
+            } catch (e) { /* silent */ }
+        }
+
+        /* ═══════════════════════════════════════════
+           MARKET UPDATES (SIDEBAR)
+        ═══════════════════════════════════════════ */
+        async function loadMarketUpdates() {
+            try {
+                const res = await fetch('/api/market-updates').then(r => r.json());
+                if (!res.success) throw new Error(res.error);
+
+                const items = res.data;
+
+                // Ticker tape (duplicate for seamless loop)
+                const ticker = items.map(it => {
+                    const p = it.price != null ? fmt(it.price) : '—';
+                    const pct = it.percentChange != null ? ` <span class="${signClass(it.percentChange)}">${signStr(it.percentChange)}${fmt(it.percentChange)}%</span>` : '';
+                    return `<span class="ticker-item"><span class="ticker-sym">${it.name}</span> ${p}${pct}</span>`;
+                }).join('');
+                document.getElementById('tickerInner').innerHTML = ticker + ticker; // double for loop
+
+                // Cards
+                document.getElementById('sidebarScroll').innerHTML = items.map(it => {
+                    const p = it.price != null ? fmt(it.price) : '—';
+                    const chg = it.change;
+                    const pct = it.percentChange;
+                    const cls = signClass(chg);
+                    const chgStr = chg != null ? `${signStr(chg)}${fmt(chg)} (${signStr(pct)}${fmt(pct)}%)` : '—';
+                    const arrow = chg > 0 ? '▲' : chg < 0 ? '▼' : '●';
+                    return `<div class="market-card">
+        <div><div class="m-name">${it.name}</div><div class="m-sym">${it.symbol}</div></div>
+        <div class="m-right">
+          <div class="m-price">${p}</div>
+          <div class="m-change ${cls}">${arrow} ${chgStr}</div>
+        </div>
+      </div>`;
+                }).join('');
+
+                // Timestamp
+                const ts = new Date(res.timestamp);
+                document.getElementById('sidebarLastUpdated').textContent = 'Updated ' + ts.toLocaleTimeString();
+            } catch (e) {
+                document.getElementById('sidebarScroll').innerHTML = `<div style="color:var(--red);text-align:center;padding:20px;font-size:0.85rem;">Failed to load market data</div>`;
+            }
+        }
+
+        /* ═══════════════════════════════════════════
+           KEYBOARD SHORTCUT
+        ═══════════════════════════════════════════ */
+        document.getElementById('symbolInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') loadAll();
+        });
+
+        /* ═══════════════════════════════════════════
+           INIT
+        ═══════════════════════════════════════════ */
+        loadMarketUpdates();
+        setInterval(loadMarketUpdates, 60000); // refresh sidebar every 60s
+    </script>
+</body>
+
+</html>
